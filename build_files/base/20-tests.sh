@@ -69,6 +69,29 @@ else
     fi
 fi
 
+# Compass ships only on non-DX images, where brew-preinstall installs it.
+COMPASS_FILES=(
+    /usr/lib/systemd/user/compass.service
+    /usr/lib/systemd/user-preset/01-compass.preset
+    /usr/share/ublue-os/homebrew/preinstall.d/compass.Brewfile
+    /usr/share/glib-2.0/schemas/zz1-bluefin-compass.gschema.override
+    /etc/dconf/db/distro.d/07-bluefin-compass
+)
+if [[ "${IMAGE_FLAVOR}" != "dx" ]]; then
+    for i in "${COMPASS_FILES[@]}"; do
+        test -f "$i"
+    done
+    test "$(systemctl --global is-enabled compass.service)" = enabled
+else
+    for i in "${COMPASS_FILES[@]}"; do
+        test ! -e "$i"
+    done
+    if systemctl --global is-enabled compass.service; then
+        echo "compass.service is enabled on a DX image"
+        exit 1
+    fi
+fi
+
 # If this file is not on the image bazaar will automatically be removed from users systems :(
 # See: https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-preinstall
 test -f /usr/share/flatpak/preinstall.d/bazaar.preinstall
@@ -136,5 +159,14 @@ for unit in "${IMPORTANT_UNITS[@]}"; do
         exit 1
     fi
 done
+
+# mcelog.service must be skipped, not failed, on CPUs mcelog does not support
+# (AMD family 0x10 and newer, Hygon). The drop-in asks "mcelog
+# --is-cpu-supported"; an unknown option also exits 1 and would skip it on
+# every CPU, so make sure the shipped mcelog still has that flag.
+test -f /usr/lib/systemd/system/mcelog.service.d/skip-unsupported-cpu.conf
+if rpm -q mcelog >/dev/null; then
+    mcelog --help 2>&1 | grep -- '--is-cpu-supported' >/dev/null
+fi
 
 echo "::endgroup::"
