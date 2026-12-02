@@ -142,7 +142,7 @@ class BuildCustomizer:
                 "/ctx/build_files/dx/03-awsgov-wickr-badge.sh": [
                     "/ctx/build_files/dx/04-eclipse-ide.sh",
                 ],
-                # Chain 05 (Claude desktop, unofficial RPM) on 04, same rationale.
+                # Chain 05 (Claude desktop, official .deb) on 04, same rationale.
                 "/ctx/build_files/dx/04-eclipse-ide.sh": [
                     "/ctx/build_files/dx/05-claude-desktop.sh",
                 ],
@@ -188,11 +188,15 @@ class BuildCustomizer:
         # /usr/lib/eclipse by the dx build step chained after 03 via LINE_MODS. Relies on
         # subversion-javahl from ADDITION_LIST for Subclipse's JavaHL adapter.
         ("mods/04-eclipse-ide.sh", "build_files/dx/04-eclipse-ide.sh"),
-        # Claude desktop app from the community RPM repo, installed by the dx build step
-        # chained after 04 via LINE_MODS. The repo's signing key is committed and read
-        # from /ctx, so the build never trusts a key fetched alongside the package.
+        # Anthropic's official Claude desktop app, unpacked from its signed apt repo by the
+        # dx build step chained after 04 via LINE_MODS. The repo's signing key is committed
+        # and read from /ctx, so the build never trusts a key fetched alongside the package.
+        # 05 also installs the two login hooks: kvm group for Cowork (privileged) and a
+        # one-time dock-pin move off the old community package (user).
         ("mods/05-claude-desktop.sh", "build_files/dx/05-claude-desktop.sh"),
-        ("mods/claude-desktop/KEY.gpg", "build_files/dx/claude-desktop/KEY.gpg", 0o644),
+        ("mods/claude-desktop/key.asc", "build_files/dx/claude-desktop/key.asc", 0o644),
+        ("mods/claude-desktop/50-claude-desktop-kvm.sh", "build_files/dx/claude-desktop/50-claude-desktop-kvm.sh"),
+        ("mods/claude-desktop/50-claude-desktop-dock.sh", "build_files/dx/claude-desktop/50-claude-desktop-dock.sh"),
         # INNOGRIT IG5236 NVMe APST workaround. A system-setup hook rather than a build
         # script: it has to inspect the running machine's PCI devices, so it cannot be
         # decided at build time. Lands in system_files/shared (not dx) because the quirk
