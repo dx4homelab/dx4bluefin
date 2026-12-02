@@ -184,32 +184,39 @@ Gotchas:
 
 ## Claude desktop (05-claude-desktop.sh)
 
-The dx image bakes the Claude desktop app. Anthropic ships no Linux build, so
-this is the community repackaging of the official Electron app
-([aaddrick/claude-desktop-debian](https://github.com/aaddrick/claude-desktop-debian)),
-installed as the `claude-desktop-unofficial` RPM into
-`/usr/lib/claude-desktop-unofficial` and launched as
-`/usr/bin/claude-desktop-unofficial` ("Claude" in the app grid).
+The dx image bakes Anthropic's official Claude desktop app (Linux beta), launched
+as `/usr/bin/claude-desktop` ("Claude" in the app grid) from `/usr/lib/claude-desktop`.
+Anthropic publishes it only as a `.deb` in its apt repo and lists Debian/Ubuntu as
+the supported targets, so the build verifies the package the way apt would and
+unpacks it into the image. It replaces the community `claude-desktop-unofficial`
+RPM ([aaddrick/claude-desktop-debian](https://github.com/aaddrick/claude-desktop-debian)),
+which was a repackaging of the same build; `~/.config/Claude` is shared, so sign-in
+and settings carry over.
 
-- **Updates come only from the image.** Each build installs whatever version
-  the repo currently serves, so a new release lands with the next Friday build.
-  A bad release lands the same way: `bootc rollback` returns to the previous
-  deployment.
-- **Trust.** This is a third-party repo whose package runs a root scriptlet at
-  build time and handles the Claude login at runtime. The signing key is
-  committed at `mods/claude-desktop/KEY.gpg` (fingerprint
-  `8749 4CF7 3ACC 0F23 AA95 57B8 6E29 E413 B912 E0F1`) rather than fetched at
-  build time; package and repo metadata are both signature-checked. A key
-  rotation upstream fails the build: verify the new key out of band before
-  replacing the file.
-- **No repo is left in the image.** The `.repo` file exists only during the
-  step, so `validate-repos.sh` passes.
-- **Build gates:** nothing installed under `/opt`, `/var` or `/usr/local`; the
-  setuid `chrome-sandbox` is intact; every shared library the binary links
-  against resolves (the RPM declares no dependencies).
-- **Wayland.** The launcher runs the app on XWayland by default;
-  `CLAUDE_USE_WAYLAND=1 claude-desktop-unofficial` forces native Wayland.
-  `claude-desktop-unofficial --doctor` prints the launcher's diagnostics.
+- **Updates come only from the image.** Each build installs the newest version
+  in the repo, so a new release lands with the next image build. A bad release
+  lands the same way: `bootc rollback` returns to the previous deployment.
+- **Trust.** Anthropic's key is committed at `mods/claude-desktop/key.asc`
+  (fingerprint `31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE`) rather than
+  fetched at build time. Chain: signed `InRelease` (with its `Valid-Until`) →
+  SHA256 of `Packages` (fetched by hash) → SHA256 of the `.deb`. A key rotation
+  upstream fails the build: verify the new key out of band before replacing the file.
+- **No maintainer scripts run.** The postinst's GNOME search provider, MIME types
+  and `ccd` link are replicated in 05; its AppArmor profile and apt-repo
+  registration do not apply. Files are not tracked by rpm. Switch to `dnf install`
+  once Anthropic ships an RPM.
+- **Build gates:** every path under `/usr/{bin,lib,share}`; nothing overwrites a
+  file the image already ships; the setuid `chrome-sandbox` is intact; every shared
+  library resolves (the `.deb` depends on Debian package names); Cowork's
+  `qemu-system-x86-core`, `edk2-ovmf` and `virtiofsd` are in the image.
+- **Cowork / kvm group.** Cowork runs tasks in a QEMU/KVM VM and needs the `kvm`
+  group for `/dev/vhost-vsock`. The privileged-setup hook
+  `50-claude-desktop-kvm.sh` adds the logging-in user at every login (no-op once
+  done); the membership applies from the following login.
+- **Dock pin.** `50-claude-desktop-dock.sh` (user-setup, runs once) moves a
+  `claude-desktop-unofficial.desktop` favorite to `com.anthropic.Claude.desktop`.
+- **Not on Linux yet:** Computer Use, dictation; the Quick Entry hotkey needs the
+  GlobalShortcuts portal on Wayland.
 
 ## Remote desktop (ujust setup-remote-desktop / rdp-add-host / rdp-connect)
 
