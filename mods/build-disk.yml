@@ -48,7 +48,13 @@ env:
   REPO_NAME: ${{ github.event.repository.name }} # output of build.yml, keep in sync
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "latest"
-  BIB_IMAGE: "quay.io/centos-bootc/bootc-image-builder:latest" # "quay.io/centos-bootc/bootc-image-builder:latest" - see https://github.com/osbuild/bootc-image-builder/pull/954
+  # Pinned to the 2026-11-09 build (image-builder 87.0.0), the last one that can build our
+  # ISOs. image-builder 89 (osbuild/image-builder#2782) looks up installer repos by
+  # os-release "<ID>-<VERSION_ID>" with no ID_LIKE fallback, so every Bluefin ISO fails with
+  # 'requested repository not found: for distribution "bluefin-45"'. 87 still reads the
+  # repos from the image itself (see 01-custom-dx4homelab.sh section 9). Back to :latest
+  # once upstream falls back to ID_LIKE.
+  BIB_IMAGE: "quay.io/centos-bootc/bootc-image-builder@sha256:dab86ee6b46dcade411b37f4e70b07d93b6a06da0dbfec6fe89247a220e0d9f8"
   S3_BUCKET: "dx4homelab"
   S3_PREFIX: "iso"
   AWS_REGION: "us-east-2"
