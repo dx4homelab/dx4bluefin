@@ -10,7 +10,7 @@
 #   - Trust : Anthropic's signing key is committed at mods/claude-desktop/key.asc
 #             (fingerprint 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE) and used
 #             from /ctx, never fetched from the host that serves the packages. The chain
-#             is the one apt uses: signed InRelease -> SHA256 of Packages -> SHA256 of
+#             is the one apt uses: signed (In)Release -> SHA256 of Packages -> SHA256 of
 #             the .deb. Packages is fetched by hash so a repo publish mid-build cannot
 #             mismatch. If upstream rotates the key the build fails: verify the new key
 #             out of band before replacing the file.
@@ -49,9 +49,16 @@ fetch() { curl -fsSL --retry 3 --retry-all-errors -o "$2" "$1"; }
 
 # --- Verify: InRelease signature -> Packages hash -> .deb hash ---
 gpg --batch --dearmor <"$SRC/key.asc" >"$WORK/keyring.gpg"
-fetch "$REPO/dists/stable/InRelease" "$WORK/InRelease"
-# --output keeps only the signed body, so nothing outside the signature is parsed.
-gpgv --keyring "$WORK/keyring.gpg" --output "$WORK/Release" "$WORK/InRelease"
+# Like apt, accept either signing form: the repo dropped InRelease on 2026-12-02 and
+# now serves only Release + detached Release.gpg.
+if fetch "$REPO/dists/stable/InRelease" "$WORK/InRelease"; then
+  # --output keeps only the signed body, so nothing outside the signature is parsed.
+  gpgv --keyring "$WORK/keyring.gpg" --output "$WORK/Release" "$WORK/InRelease"
+else
+  fetch "$REPO/dists/stable/Release" "$WORK/Release"
+  fetch "$REPO/dists/stable/Release.gpg" "$WORK/Release.gpg"
+  gpgv --keyring "$WORK/keyring.gpg" "$WORK/Release.gpg" "$WORK/Release"
+fi
 valid_until="$(sed -n 's/^Valid-Until: //p' "$WORK/Release")"
 if (($(date -d "$valid_until" +%s) < $(date +%s))); then
   echo "ERROR: repo metadata expired at $valid_until (stale or replayed)" >&2

@@ -198,7 +198,7 @@ and settings carry over.
   lands the same way: `bootc rollback` returns to the previous deployment.
 - **Trust.** Anthropic's key is committed at `mods/claude-desktop/key.asc`
   (fingerprint `31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE`) rather than
-  fetched at build time. Chain: signed `InRelease` (with its `Valid-Until`) →
+  fetched at build time. Chain: signed `InRelease`, or `Release` + `Release.gpg` (with its `Valid-Until`) →
   SHA256 of `Packages` (fetched by hash) → SHA256 of the `.deb`. A key rotation
   upstream fails the build: verify the new key out of band before replacing the file.
 - **No maintainer scripts run.** The postinst's GNOME search provider, MIME types
