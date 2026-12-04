@@ -21,6 +21,7 @@ import {
     TRANSPARENT_PANEL_STYLE,
     overview_aware_style,
     panel_style,
+    panel_corners_follow_proximity,
     set_panel_style_class,
     unblurred_style,
     update_light_text,
@@ -40,7 +41,6 @@ export const PanelBlur = class PanelBlur {
         this.queued_updates = new Map();
         this.discovery = new PanelDiscovery(connections, settings, panel => this.maybe_blur_panel(panel));
         this.visibility_update_id = 0;
-        this.panel_radius_update_id = 0;
         this.enabled = false;
         this._in_overview = false;
         this.hidetopbar_active = false;
@@ -205,6 +205,12 @@ export const PanelBlur = class PanelBlur {
             'destroy',
             _ => this.destroy_blur(actors)
         );
+        // the overview resets the inline style of the panel when it hides, which holds its corners
+        this.connect_actor_signals(actors,
+            panel,
+            'notify::style',
+            _ => update_panel_border_radius(actors, actors.last_target_class, this.settings)
+        );
         // discovery can run in BEFORE_REDRAW, deferring geometry again would miss this frame
         this.update_size(actors);
         this.update_visibility();
@@ -267,7 +273,6 @@ export const PanelBlur = class PanelBlur {
             this._in_overview = false;
             this.panel_hide_blur_dynamically();
             this.update_visibility();
-            this.queue_panel_border_radius_update();
         };
 
         if (this.hidetopbar_active) {
@@ -336,7 +341,8 @@ export const PanelBlur = class PanelBlur {
     /// Connect to windows disable transparency when a window is too close
     connect_to_windows() {
         if (
-            this.settings.panel.OVERRIDE_BACKGROUND_DYNAMICALLY
+            this.settings.panel.OVERRIDE_BACKGROUND
+            && (this.settings.panel.OVERRIDE_BACKGROUND_DYNAMICALLY || this.settings.panel.NO_CORNER_ON_PROXIMITY)
         ) {
             this.window_connections.connect(Main.overview, ['showing', 'hiding'],
                 _ => this.update_visibility()
@@ -441,30 +447,6 @@ export const PanelBlur = class PanelBlur {
         this.visibility_update_id = 0;
     }
 
-    queue_panel_border_radius_update() {
-        if (this.panel_radius_update_id)
-            return;
-
-        this.panel_radius_update_id = global.compositor.get_laters().add(
-            Meta.LaterType.BEFORE_REDRAW,
-            () => {
-                this.panel_radius_update_id = 0;
-                this.actors_list.forEach(actors =>
-                    update_panel_border_radius(actors, actors.last_target_class, this.settings)
-                );
-                return GLib.SOURCE_REMOVE;
-            }
-        );
-    }
-
-    clear_panel_border_radius_update() {
-        if (!this.panel_radius_update_id)
-            return;
-
-        global.compositor.get_laters().remove(this.panel_radius_update_id);
-        this.panel_radius_update_id = 0;
-    }
-
     /// Update the visibility of the blur effect
     update_visibility() {
         if (this.is_unblurred_by_overview()) {
@@ -509,6 +491,13 @@ export const PanelBlur = class PanelBlur {
         actors.should_override = should_override;
 
         const panel = this.settings.panel;
+        const square_corners = panel_corners_follow_proximity(this.settings) && !should_override;
+
+        if (actors.static_blur)
+            actors.widgets.background.setStraightCorners(square_corners);
+        else
+            actors.pipeline.set_straight_corners(square_corners);
+
         if (!panel.OVERRIDE_BACKGROUND)
             set_panel_style_class(actors, null, this.settings);
         else if (!panel.OVERRIDE_BACKGROUND_DYNAMICALLY)
@@ -627,7 +616,7 @@ export const PanelBlur = class PanelBlur {
 
         actors.widgets.panel_box.remove_style_class_name("panel-light-text");
         actors.widgets.panel_box.remove_style_class_name("bms-panel-overview-light-theme");
-        set_panel_style_class(actors, null, this.settings);
+        set_panel_style_class(actors, null, this.settings, false);
 
         if (!actors.static_blur) {
             actors.pipeline.destroy();
@@ -649,7 +638,6 @@ export const PanelBlur = class PanelBlur {
 
         this.discovery.disable();
         this.clear_visibility_update();
-        this.clear_panel_border_radius_update();
 
         this._dirty = true;
 
