@@ -38,10 +38,26 @@ test -e /usr/lib64/libsvnjavahl-1.so
 test -s /usr/share/java/svn-javahl.jar
 
 # --- 1. Fetch + unpack the current EPP release (e.g. RELEASE=2026-09/R) ---
-RELEASE="${EPP_RELEASE:-$(curl -fsSL "${CURL_RETRY[@]}" "$EPP_BASE/release.xml" \
-  | sed -n 's|.*<present>\(.*\)</present>.*|\1|p')}"
-test -n "$RELEASE"
-TARBALL="eclipse-${EPP_PACKAGE}-${RELEASE%/*}-${RELEASE#*/}-linux-gtk-x86_64.tar.gz"
+# release.xml can name a new <present> release days before its files are published
+# (2026-12/R was listed on 2026-12-03 while its directory still returned 404). Until the
+# tarball exists, build with the newest <past> release instead. Only a 404 triggers this;
+# an explicit EPP_RELEASE is used as given.
+epp_tarball() { echo "eclipse-${EPP_PACKAGE}-${1%/*}-${1#*/}-linux-gtk-x86_64.tar.gz"; }
+RELEASE="${EPP_RELEASE:-}"
+if [[ -z "$RELEASE" ]]; then
+  curl -fsSL "${CURL_RETRY[@]}" -o "$WORK/release.xml" "$EPP_BASE/release.xml"
+  RELEASE="$(sed -n 's|.*<present>\(.*\)</present>.*|\1|p' "$WORK/release.xml")"
+  test -n "$RELEASE"
+  HTTP_CODE="$(curl -sSIL "${CURL_RETRY[@]}" -o /dev/null -w '%{http_code}' \
+    "$EPP_BASE/$RELEASE/$(epp_tarball "$RELEASE")")"
+  if [[ "$HTTP_CODE" == 404 ]]; then
+    PUBLISHED="$(sed -n 's|.*<past>\(.*\)</past>.*|\1|p' "$WORK/release.xml" | sort | tail -n1)"
+    test -n "$PUBLISHED"
+    echo "::warning::Eclipse $RELEASE is listed in release.xml but not published yet; using $PUBLISHED"
+    RELEASE="$PUBLISHED"
+  fi
+fi
+TARBALL="$(epp_tarball "$RELEASE")"
 curl -fsSL "${CURL_RETRY[@]}" -o "$WORK/$TARBALL" "$EPP_BASE/$RELEASE/$TARBALL"
 curl -fsSL "${CURL_RETRY[@]}" -o "$WORK/$TARBALL.sha512" "$EPP_BASE/$RELEASE/$TARBALL.sha512"
 (cd "$WORK" && sha512sum -c "$TARBALL.sha512")
