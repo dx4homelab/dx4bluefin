@@ -106,7 +106,9 @@ and any plugins a user adds live in `~/.eclipse`.
 
 - **Updates come with the image only.** Every build takes the current EPP
   release from `release.xml` (quarterly: Mar/Jun/Sep/Dec), so a new release
-  lands with the next Friday build. Eclipse's own weekly update check is
+  lands with the next Friday build. If `release.xml` names a release whose
+  files are not published yet (it flips a few days early), the build uses
+  the newest published one and logs a warning. Eclipse's own weekly update check is
   disabled (`org.eclipse.equinox.p2.ui.sdk.scheduler/enabled=false`):
   updates it installed would land in `~/.eclipse`, drift from the image and
   trigger the "shared installation has changed" migration on every upgrade.
