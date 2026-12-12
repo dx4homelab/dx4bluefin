@@ -3,14 +3,10 @@ images:
   # resolves the version dynamically and the stable/latest streams do not always
   # sit on different releases. The entry name must be
   # `silverblue-main-${fedora_version}`; add a new one at each Fedora rollover.
-  - name: silverblue-main-44
-    image: ghcr.io/ublue-os/silverblue-main
-    tag: 44
-    digest: sha256:ead0e3ab351ff4db6083489f539e55edf49b5b08af17cb5dde846fdeeb203e48
   - name: silverblue-main-45
     image: ghcr.io/ublue-os/silverblue-main
     tag: 45
-    digest: sha256:716bf8d323229f2fabd6ae9f46a48616f033eafedbf82d15c5f724c9905d1df9
+    digest: sha256:68f3fd744adebbb3e8daeb3b42cffbd6eecc679ae6ef6d57afc50994a5bfd064
   - name: bluefin-wallpapers-gnome
     image: ghcr.io/ublue-os/bluefin-wallpapers-gnome
     tag: latest
@@ -18,4 +14,4 @@ images:
   - name: brew
     image: ghcr.io/ublue-os/brew
     tag: latest
-    digest: sha256:5f432f48d8638406765feffbbb2f2f1e20c22a3e9e6d718605f40e67af18545c
+    digest: sha256:24e334c634da33caac0b4e740780477195a1ef23651810edd89e3da3a519cd75
