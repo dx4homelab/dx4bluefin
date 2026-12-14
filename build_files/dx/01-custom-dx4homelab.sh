@@ -174,3 +174,21 @@ for repo in fedora fedora-updates; do
     ln -s "../../usr/share/dnf5/repos.d/$repo.repo" "/etc/yum.repos.d/$repo.repo"
   fi
 done
+
+# --- 10. Signed updates: trust our own OS images in the container signing policy ---
+# The build workflow signs every bluefin-dx* digest with SIGNING_SECRET (legacy .sig
+# tags, which containers/image reads). Add policy.json entries for our two OS image
+# repositories so a host can track them as ostree-image-signed, which image-info.json,
+# `ujust rebase-helper` and ublue-rollback-helper already assume. The key and the
+# registries.d file arrive via EXTRA_FILE_COPIES. Patched rather than replaced, because
+# upstream vendors policy.json and changes it. Scoped per repository, not to
+# ghcr.io/dx4homelab: other images there (eclipse-box) are unsigned and would be rejected.
+DX_KEY=/usr/lib/pki/containers/dx4homelab.pub
+test -s "$DX_KEY"
+test -s /etc/containers/registries.d/dx4homelab.yaml
+jq --arg key "$DX_KEY" '
+  {type: "sigstoreSigned", keyPath: $key, signedIdentity: {type: "matchRepository"}} as $rule
+  | .transports.docker["ghcr.io/dx4homelab/bluefin-dx"] = [$rule]
+  | .transports.docker["ghcr.io/dx4homelab/bluefin-dx-nvidia-open"] = [$rule]
+' /etc/containers/policy.json >"$WORK/policy.json"
+install -m 0644 "$WORK/policy.json" /etc/containers/policy.json

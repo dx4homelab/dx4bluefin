@@ -1,0 +1,9 @@
+# Read the cosign signatures of the dx4homelab OS images, which the build
+# workflow attaches as sha256-<digest>.sig tags. The policy that requires them
+# is added to /etc/containers/policy.json by 01-custom-dx4homelab.sh (section 10).
+# Per repository on purpose: other ghcr.io/dx4homelab images are not signed.
+docker:
+  ghcr.io/dx4homelab/bluefin-dx:
+    use-sigstore-attachments: true
+  ghcr.io/dx4homelab/bluefin-dx-nvidia-open:
+    use-sigstore-attachments: true

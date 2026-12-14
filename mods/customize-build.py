@@ -258,6 +258,17 @@ class BuildCustomizer:
             "system_files/shared/etc/beszel/agent.env.example",
             0o644,
         ),
+        # Signed updates: the public half of SIGNING_SECRET (mods/cosign.pub, also the
+        # repo-root cosign.pub) and the registries.d file that tells containers/image to
+        # read our sha256-<digest>.sig tags. 01-custom-dx4homelab.sh (section 10) adds
+        # the matching policy.json entries, so hosts can follow the image as
+        # ostree-image-signed.
+        ("mods/cosign.pub", "system_files/shared/usr/lib/pki/containers/dx4homelab.pub", 0o644),
+        (
+            "mods/signing/dx4homelab.yaml",
+            "system_files/shared/etc/containers/registries.d/dx4homelab.yaml",
+            0o644,
+        ),
     ]
 
     # Fedora major versions whose base-image pin is added to image-versions.yml when

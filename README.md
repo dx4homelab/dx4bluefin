@@ -220,6 +220,25 @@ and settings carry over.
 - **Not on Linux yet:** Computer Use, dictation; the Quick Entry hotkey needs the
   GlobalShortcuts portal on Wayland.
 
+## Signed updates (container signing policy)
+
+Every published `bluefin-dx` and `bluefin-dx-nvidia-open` digest is signed with
+`SIGNING_SECRET`. The image trusts that key for those two repositories:
+`/usr/lib/pki/containers/dx4homelab.pub` (= `mods/cosign.pub`),
+`/etc/containers/registries.d/dx4homelab.yaml`, and two entries that
+`01-custom-dx4homelab.sh` (section 10) adds to `/etc/containers/policy.json`.
+Other `ghcr.io/dx4homelab` images (`eclipse-box`) are not covered, because they are not signed.
+
+Once a host runs an image that has the policy, move it to verified updates once:
+
+```bash
+sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/dx4homelab/bluefin-dx-nvidia-open:latest
+```
+
+(use your own image and tag). From then on an update whose digest has no valid
+signature fails with `Source image rejected` instead of installing. To go back,
+rebase to `ostree-unverified-registry:` with the same image.
+
 ## Remote desktop (ujust setup-remote-desktop / rdp-add-host / rdp-connect)
 
 Pixel-exact RDP between dx4bluefin machines, using the stock `gnome-remote-desktop`
