@@ -149,10 +149,16 @@ echo 'org.eclipse.equinox.p2.ui.sdk.scheduler/enabled=false' >> "$CUST"
 # a click that starts a part/perspective drag freezes the UI in DnDManager.startDrag.
 # A wrapper rather than a symlink so terminal launches get it too; GDK_BACKEND=wayland
 # still overrides it.
+# Workspace: each Eclipse release gets a new ~/.eclipse/org.eclipse.platform_<ver>_*
+# configuration, which forgets the remembered workspace and brings the chooser back. So
+# open the default workspace unless -data is given.
 cat > /usr/bin/eclipse <<WRAP
 #!/usr/bin/bash
 export GDK_BACKEND="\${GDK_BACKEND:-x11}"
-exec $APPROOT/eclipse "\$@"
+for arg in "\$@"; do
+  [[ "\$arg" == -data ]] && exec $APPROOT/eclipse "\$@"
+done
+exec $APPROOT/eclipse -data "\$HOME/eclipse-workspace" "\$@"
 WRAP
 chmod 755 /usr/bin/eclipse
 install -Dm644 "$(ls "$APPROOT"/plugins/org.eclipse.platform_*/eclipse256.png | head -n1)" \

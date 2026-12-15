@@ -130,6 +130,14 @@ and any plugins a user adds live in `~/.eclipse`.
   never receives, freezing the UI in `DnDManager.startDrag`. Try Wayland with
   `GDK_BACKEND=wayland eclipse`. NVIDIA PRIME variables are deliberately not
   set: they break GLX on machines without an NVIDIA GPU.
+- **Fixed default workspace.** The wrapper also passes
+  `-data ~/eclipse-workspace` unless `-data` is given. Each Eclipse release
+  gets a new `~/.eclipse/org.eclipse.platform_<ver>_*` configuration, which
+  forgets the remembered workspace and brings the chooser back; picking a
+  folder with an old `.metadata` there (e.g. one pinned to the Light theme on
+  a dark GTK theme: white tree text on a light background) looks like a broken
+  upgrade. Use `eclipse -data <dir>` or File > Switch Workspace for another
+  workspace.
 - **Hash pins.** subclipse.github.io publishes no checksums or signatures.
   The six Subclipse jars are SHA-256 pinned (step 2b); each was committed
   once to `subclipse/updates` (2021/2023) and never changed, so the pins
