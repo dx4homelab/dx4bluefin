@@ -49,12 +49,17 @@ fetch() { curl -fsSL --retry 3 --retry-all-errors -o "$2" "$1"; }
 
 # --- Verify: InRelease signature -> Packages hash -> .deb hash ---
 gpg --batch --dearmor <"$SRC/key.asc" >"$WORK/keyring.gpg"
-# Like apt, accept either signing form: the repo dropped InRelease on 2026-12-02 and
-# now serves only Release + detached Release.gpg.
-if fetch "$REPO/dists/stable/InRelease" "$WORK/InRelease"; then
-  # --output keeps only the signed body, so nothing outside the signature is parsed.
-  gpgv --keyring "$WORK/keyring.gpg" --output "$WORK/Release" "$WORK/InRelease"
+# Accept either signing form. The repo dropped InRelease on 2026-12-02; the one it
+# brought back on 2026-12-18 carries a binary (sigclass 0x00) signature that no
+# clearsign check can verify, while Release + Release.gpg verify. Either way the
+# same pinned key must sign what is used.
+# --output keeps only the signed body, so nothing outside the signature is parsed.
+if fetch "$REPO/dists/stable/InRelease" "$WORK/InRelease" &&
+  gpgv --keyring "$WORK/keyring.gpg" --output "$WORK/Release" "$WORK/InRelease"; then
+  :
 else
+  echo "::warning::$PKG: InRelease missing or not verifiable, using Release + Release.gpg"
+  rm -f "$WORK/Release"
   fetch "$REPO/dists/stable/Release" "$WORK/Release"
   fetch "$REPO/dists/stable/Release.gpg" "$WORK/Release.gpg"
   gpgv --keyring "$WORK/keyring.gpg" "$WORK/Release.gpg" "$WORK/Release"
